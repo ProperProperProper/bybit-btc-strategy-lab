@@ -1,0 +1,41 @@
+# Bybit BTC Strategy Lab
+
+> Local-first, open-source Rust and Apple Silicon MLX algorithmic trading & research ecosystem for Bybit BTCUSDT Linear Perpetuals. Combines bidirectional LONG + SHORT strategy discovery, isolated-margin paper trading, safety-capped live Bybit v5 execution, Neural JEPA regime detection, and offline Apple Silicon MLX fine-tuning.
+
+## Overview
+
+Bybit BTC Strategy Lab is a modular 3-repository system built by @ProperProperProper. It runs 100% locally on macOS (Apple Silicon) or Linux (MLX training requires Apple Silicon) with zero cloud dependencies, exposing local web dashboards for each stage of the pipeline:
+
+1. **Backtester / Strategy Finder (`:8788`)** — Discovers, refines, and promotes combined LONG + SHORT strategies (`BACKTESTER_COMBINED_LS`) on a rolling 5-day + 256 warmup (496 bars) 30-minute Bybit BTCUSDT candle window, with standalone PyTorch MPS/CPU NeuralJEPA training.
+2. **Paper Trader (`:8787`) & Live Trader (`:8789`)** — Two Rust binaries sharing the same signal engine. `paper_bot` runs real-time isolated-margin paper execution; `live_bot` mirrors the strategy onto Bybit v5 Mainnet using Market orders with strict fail-closed safety guardrails.
+3. **Offline MLX Training (`:8765`)** — Trains Neural JEPA encoders (1m–35m) and fine-tunes local Qwen LoRA adapters on offline artifacts with strict chronological splits.
+
+## Repositories
+
+- [Bybit BTC Strategy Lab (Hub)](https://github.com/ProperProperProper/bybit-btc-strategy-lab): Central landing page, architecture overview, and GitHub Pages site (`https://properproperproper.github.io/bybit-btc-strategy-lab/`).
+- [Technical Thesis (PDF)](https://properproperproper.github.io/bybit-btc-strategy-lab/thesis_paper.pdf): "Autonomous Causal Quantitative Trading for BTCUSDT Perpetual Futures" (Dec 22, 2026) — formal specification covering strict causality, Depth-2 Path Signatures, Distributional JEPA, Log-Wealth + CVaR95% scoring, and local Apple Silicon Temporal-Transformer NeuralJEPA.
+- [bybit-btc-backtester](https://github.com/ProperProperProper/bybit-btc-backtester): Standalone Rust bidirectional backtester (`standalone_backtester`), 3-stage combined LONG + SHORT optimizer, isolated-margin liquidation & funding accounting, and local 4-layer Causal Transformer NeuralJEPA trainer (`scripts/train_neural_jepa.py`).
+- [bybit-btc-paper-trader](https://github.com/ProperProperProper/bybit-btc-paper-trader): Rust real-time Paper Trader (`paper_bot`, `:8787`) and Live Trader (`live_bot`, `:8789`, Bybit v5 Mainnet) with interactive candlestick/indicator charts, 2-minute live equity curve, and persistent `live_audit.jsonl` structured logging.
+- [trading-mlx](https://github.com/ProperProperProper/trading-mlx): Offline Apple Silicon MLX pipeline for Neural JEPA encoder training, risk-targeted dataset generation (`profit - lambda * max_drawdown`), Qwen 7B/0.5B MLX-LM LoRA fine-tuning, adapter fusion, and read-only status dashboard (`:8765`).
+
+## Key Architectural & Safety Properties
+
+- **Combined LONG + SHORT Only**: Both long and short legs are evaluated and promoted together (`BACKTESTER_COMBINED_LS`); single-leg long-only or short-only winners are never promoted.
+- **Improvement-Only Strategy Hot-Loading**: `paper_bot` and `live_bot` check the backtester once every 10 new candle opens after signal evaluation, replacing the active strategy only when flat and only if a strictly higher-scoring combined strategy is available.
+- **Fail-Closed Live Execution (`live_bot`)**:
+  - Defaults to DISARMED (dry-run) unless `--arm-live` is explicitly passed.
+  - Enforces `--max-notional-usd` and `--max-daily-loss-usd` circuit-breaker caps (auto-disarms on breach; fails closed on API or pagination errors).
+  - Reads account-configured leverage directly from Bybit `/v5/position/list` (never mutates account leverage).
+  - Uses Bybit v5 Market orders (`positionIdx: 0`, `qtyStep: 0.001`) with `reduceOnly: true` on all exits and Emergency Flatten (`POST /api/flatten`, closes live positions when started with `--arm-live`, dry-run otherwise).
+  - Persists structured JSONL audit events (`STARTUP`, `TICK`, `ORDER`, `EQUITY`, `CONTROL`, `CIRCUIT_BREAKER`) to `live_audit.jsonl`.
+- **No BBO Dependency**: Paper and backtest strategies do not gate on Best Bid/Offer (BBO) feeds.
+
+## Sponsor & Links
+
+- Website: https://properproperproper.github.io/bybit-btc-strategy-lab/
+- GitHub Profile: https://github.com/ProperProperProper
+- GitHub Sponsors: https://github.com/sponsors/ProperProperProper
+
+## Disclaimer
+
+This software is provided for educational, software engineering, and quantitative research purposes only. It is not financial advice. Live cryptocurrency derivatives trading carries substantial risk of loss.

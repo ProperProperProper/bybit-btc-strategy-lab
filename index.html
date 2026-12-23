@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bybit BTC Strategy Lab — Autonomous Causal Quantitative Trading in Rust &amp; Apple Silicon MLX</title>
+<meta name="description" content="Open-source Rust and Apple Silicon MLX algorithmic trading lab for Bybit BTCUSDT Perpetuals: bidirectional LONG + SHORT strategy discovery, isolated-margin paper trading, safety-capped live Bybit v5 execution, Neural JEPA regime detection, and technical research thesis.">
+<meta property="og:title" content="Bybit BTC Strategy Lab — Rust + Apple Silicon MLX">
+<meta property="og:description" content="Autonomous causal quantitative trading ecosystem for Bybit BTCUSDT: Backtester / Strategy Finder, Paper Trader, Live Trader, NeuralJEPA, and Offline MLX Training.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://properproperproper.github.io/bybit-btc-strategy-lab/">
+<meta property="og:image" content="https://properproperproper.github.io/bybit-btc-strategy-lab/assets/bybit-btc-strategy-lab-live-chart-btcusdt-30m-rust-jepa.png">
+<meta property="og:image:width" content="1436">
+<meta property="og:image:height" content="1036">
+<meta property="og:image:alt" content="Bybit BTC Strategy Lab Live Strategy Chart — BTCUSDT 30m candlesticks, EMA(5/12), Bollinger Bands (20,2), Supertrend, combined LONG + SHORT ROE markers, and RSI/MFI oscillators">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bybit BTC Strategy Lab — Rust + Apple Silicon MLX">
+<meta name="twitter:description" content="Open-source Rust + Apple Silicon MLX trading ecosystem for Bybit BTCUSDT: Backtester / Strategy Finder, Paper Trader, Live Trader, NeuralJEPA, and Technical Thesis PDF.">
+<meta name="twitter:image" content="https://properproperproper.github.io/bybit-btc-strategy-lab/assets/bybit-btc-strategy-lab-live-chart-btcusdt-30m-rust-jepa.png">
+<meta name="twitter:image:alt" content="Bybit BTC Strategy Lab Live Strategy Chart — BTCUSDT 30m candlesticks, EMA(5/12), Bollinger(20,2), Supertrend, and RSI/MFI oscillators">
+<link rel="canonical" href="https://properproperproper.github.io/bybit-btc-strategy-lab/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Bybit BTC Strategy Lab",
+      "operatingSystem": "macOS (Apple Silicon), Linux",
+      "applicationCategory": "DeveloperApplication",
+      "programmingLanguage": ["Rust", "Python"],
+      "offers": { "@type": "Offer", "price": "0.00", "priceCurrency": "USD" },
+      "description": "Local-first open-source Rust and Apple Silicon MLX algorithmic trading ecosystem for Bybit BTCUSDT Linear Perpetuals with bidirectional LONG + SHORT backtesting, paper trading, safety-capped live execution, and Neural JEPA regime detection.",
+      "url": "https://properproperproper.github.io/bybit-btc-strategy-lab/",
+      "image": "https://properproperproper.github.io/bybit-btc-strategy-lab/assets/bybit-btc-strategy-lab-live-chart-btcusdt-30m-rust-jepa.png",
+      "codeRepository": "https://github.com/ProperProperProper/bybit-btc-strategy-lab",
+      "author": { "@type": "Person", "name": "ProperProperProper", "url": "https://github.com/ProperProperProper" }
+    },
+    {
+      "@type": "ScholarlyArticle",
+      "headline": "Autonomous Causal Quantitative Trading for BTCUSDT Perpetual Futures: Bidirectional Combined Long–Short Optimization, Local Temporal-Transformer NeuralJEPA, and Real-Time Paper Execution",
+      "datePublished": "2026-12-22",
+      "url": "https://properproperproper.github.io/bybit-btc-strategy-lab/thesis_paper.pdf",
+      "author": { "@type": "Organization", "name": "Quantitative Systems Research" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do the three repositories work together?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "bybit-btc-backtester (:8788) discovers and promotes combined LONG + SHORT strategies on rolling 5-day + 256 warmup 30m BTCUSDT candles. bybit-btc-paper-trader runs paper_bot (:8787) and live_bot (:8789), hot-loading strictly improved strategies every 10 candle opens. trading-mlx (:8765) runs offline Apple Silicon MLX training for Neural JEPA encoders and Qwen LoRA adapters."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does live_bot place real orders immediately?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. live_bot defaults to DISARMED (dry-run) mode. Real Bybit Mainnet Market orders require explicitly passing --arm-live, and remain bounded by --max-notional-usd and --max-daily-loss-usd fail-closed circuit breakers."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where can I read the formal math and causality proofs?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open the full Technical Thesis PDF at https://properproperproper.github.io/bybit-btc-strategy-lab/thesis_paper.pdf for formal definitions of Depth-2 Path Signatures, Distributional JEPA, Log-Wealth + CVaR95% scoring, and isolated-margin accounting."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322c55e'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='26' fill='%23070b14'%3ELAB%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #060911;
+    --bg-soft: #0c1220;
+    --card: rgba(17, 25, 40, 0.78);
+    --card-solid: #111928;
+    --border: rgba(148, 163, 184, 0.16);
+    --border-hi: rgba(148, 163, 184, 0.32);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --dim: #8a9bb5;
+    --blue: #38bdf8;
+    --amber: #fbbf24;
+    --green: #34d399;
+    --purple: #c084fc;
+    --pink: #f472b6;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(900px 500px at 12% -10%, rgba(56, 189, 248, 0.14), transparent 60%),
+      radial-gradient(800px 500px at 88% 0%, rgba(52, 211, 153, 0.12), transparent 55%),
+      radial-gradient(700px 500px at 50% 100%, rgba(192, 132, 252, 0.09), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    background: rgba(6, 9, 17, 0.78);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+  }
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--green);
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.8);
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .nav-links a { text-decoration: none; transition: color 0.15s; }
+  .nav-links a:hover { color: var(--text); }
+  .nav-share {
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: var(--blue);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .nav-share:hover { background: rgba(56, 189, 248, 0.22); border-color: rgba(56, 189, 248, 0.7); }
+  .nav-sponsor {
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(244, 114, 182, 0.14);
+    border: 1px solid rgba(244, 114, 182, 0.4);
+    color: var(--pink) !important;
+    font-weight: 600;
+  }
+  @media (max-width: 720px) { .nav-links a:not(.nav-sponsor) { display: none; } }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 48px 20px 80px; }
+
+  .hero {
+    text-align: center;
+    padding: 48px 20px 44px;
+    position: relative;
+  }
+  .pill-row {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+  .pill {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(17, 25, 40, 0.85);
+    color: var(--muted);
+  }
+  .pill.green { color: var(--green); border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.08); }
+  .pill.blue { color: var(--blue); border-color: rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.08); }
+  .pill.purple { color: var(--purple); border-color: rgba(192, 132, 252, 0.35); background: rgba(192, 132, 252, 0.08); }
+
+  h1 {
+    margin: 0 auto 16px;
+    max-width: 820px;
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .lead {
+    margin: 0 auto 30px;
+    max-width: 720px;
+    font-size: 17px;
+    color: var(--muted);
+  }
+  .cta-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid var(--border-hi);
+    background: var(--card);
+    color: var(--text);
+    transition: transform 0.15s, border-color 0.15s, background 0.15s;
+  }
+  .btn:hover { transform: translateY(-1px); border-color: rgba(255,255,255,0.4); }
+  .btn.primary {
+    background: linear-gradient(135deg, #10b981, #059669);
+    border-color: transparent;
+    color: #03150e;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(16, 185, 129, 0.25);
+  }
+  .btn.thesis {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: var(--blue);
+  }
+  .btn.sponsor {
+    background: rgba(244, 114, 182, 0.12);
+    border-color: rgba(244, 114, 182, 0.4);
+    color: var(--pink);
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin: 26px 0 48px;
+  }
+  @media (max-width: 780px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    text-align: center;
+  }
+  .stat-val {
+    font-size: 22px;
+    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: -0.02em;
+  }
+  .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .sec-head {
+    scroll-margin-top: 76px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin: 56px 0 18px;
+    flex-wrap: wrap;
+  }
+  .sec-head h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .sec-head p { margin: 0; font-size: 14px; color: var(--muted); }
+
+  /* Architecture Pipeline */
+  .pipeline {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+  }
+  @media (max-width: 860px) { .pipeline { grid-template-columns: 1fr; } }
+  .node {
+    background: rgba(6, 9, 17, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    position: relative;
+  }
+  .node-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .badge.bt { background: rgba(56, 189, 248, 0.16); color: var(--blue); }
+  .badge.pt { background: rgba(251, 191, 36, 0.16); color: var(--amber); }
+  .badge.lt { background: rgba(52, 211, 153, 0.16); color: var(--green); }
+  .badge.mlx { background: rgba(192, 132, 252, 0.16); color: var(--purple); }
+  .port { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--dim); }
+  .node h3 { margin: 0 0 6px; font-size: 15px; }
+  .node p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Repo Cards */
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  @media (max-width: 860px) { .grid-3 { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .card:hover { border-color: var(--border-hi); transform: translateY(-2px); }
+  .card h3 { margin: 12px 0 8px; font-size: 19px; letter-spacing: -0.01em; }
+  .card p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+  .chip {
+    font-size: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(148, 163, 184, 0.09);
+    border: 1px solid var(--border);
+    color: #cbd5e1;
+  }
+  .repo-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .repo-link:hover { background: rgba(255, 255, 255, 0.08); }
+
+  /* Thesis Spotlight */
+  .thesis-card {
+    background: linear-gradient(135deg, rgba(17, 25, 40, 0.92), rgba(15, 23, 42, 0.85));
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 18px;
+    padding: 30px 28px;
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 28px;
+    align-items: center;
+  }
+  @media (max-width: 820px) { .thesis-card { grid-template-columns: 1fr; } }
+  .thesis-card h3 { margin: 8px 0 10px; font-size: 22px; line-height: 1.25; }
+  .thesis-card p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  .thesis-list { margin: 0; padding-left: 18px; color: #cbd5e1; font-size: 13px; }
+  .thesis-list li { margin-bottom: 8px; }
+
+  /* Safety Grid */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
+  .safety-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .safety-item h3 { margin: 0 0 6px; font-size: 15px; }
+  .safety-item p { margin: 0; font-size: 13.5px; color: var(--muted); }
+  .essay {
+    background: linear-gradient(180deg, rgba(17, 25, 40, 0.88), rgba(10, 15, 28, 0.92));
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 32px 30px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+  @media (max-width: 820px) { .essay { grid-template-columns: 1fr; } }
+  .essay-lead {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 18px;
+    margin-bottom: 4px;
+  }
+  .essay-lead h3 { margin: 0 0 8px; font-size: 21px; letter-spacing: -0.02em; }
+  .essay-lead p { margin: 0; color: var(--muted); font-size: 15px; max-width: 780px; }
+  .essay-col h4 {
+    margin: 0 0 6px;
+    font-size: 14.5px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .essay-num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: var(--blue);
+    background: rgba(56, 189, 248, 0.12);
+    padding: 2px 6px;
+    border-radius: 5px;
+  }
+  .essay-col p { margin: 0 0 18px; font-size: 13.8px; color: var(--muted); }
+  .essay-col p:last-child { margin-bottom: 0; }
+  .terminal {
+    background: #070b14;
+    border: 1px solid var(--border-hi);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .term-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px;
+    background: rgba(255,255,255,0.03);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .copy-btn {
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border-hi);
+    background: rgba(52, 211, 153, 0.12);
+    color: var(--green);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .term-code {
+    margin: 0;
+    padding: 18px 20px;
+    overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: #e2e8f0;
+  }
+  .faq details {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 10px;
+  }
+  .faq summary { font-weight: 700; font-size: 14.5px; cursor: pointer; }
+  .faq p { margin: 10px 0 0; font-size: 13.5px; color: var(--muted); }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    background: rgba(148, 163, 184, 0.12);
+    padding: 2px 6px;
+    border-radius: 5px;
+    color: #e2e8f0;
+  }
+
+  footer {
+    margin-top: 64px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 12.5px;
+    color: var(--dim);
+  }
+  .footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
+  .footer-links a { text-decoration: none; color: var(--muted); }
+  .footer-links a:hover { color: var(--text); }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#">
+      <span class="brand-dot"></span>
+      <span>Bybit BTC Strategy Lab</span>
+    </a>
+    <div class="nav-links">
+      <a href="#notes">Notes</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#repos">Repositories</a>
+      <a href="#thesis">Thesis</a>
+      <a href="#safety">Safety</a>
+      <button type="button" class="nav-share" id="share-btn" aria-label="Share this page" onclick="(async()=>{const u='https://properproperproper.github.io/bybit-btc-strategy-lab/';const t=document.title;if(navigator.share){try{await navigator.share({title:t,url:u});return;}catch(_){}}try{await navigator.clipboard.writeText(u);this.textContent='Copied link!';setTimeout(()=>this.textContent='Share ↗',1800);}catch(_){window.prompt('Copy page link:',u);}})()">Share ↗</button>
+      <a class="nav-sponsor" href="https://github.com/sponsors/ProperProperProper" target="_blank" rel="noopener">♥ Sponsor</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="pill-row">
+      <span class="pill green">Rust 2024 · Local-First</span>
+      <span class="pill blue">Bybit v5 Linear Perps</span>
+      <span class="pill purple">Apple Silicon MLX + NeuralJEPA</span>
+      <span class="pill">Combined LONG + SHORT</span>
+    </div>
+    <h1>Autonomous Causal Quantitative Trading for BTCUSDT</h1>
+    <p class="lead">
+      An end-to-end, open-source quantitative research and execution stack — uniting bidirectional <strong>LONG + SHORT</strong> strategy discovery, isolated-margin paper trading, fail-closed live Bybit v5 execution, and offline Apple Silicon MLX training.
+    </p>
+    <figure style="margin:0 auto 28px;max-width:920px;background:var(--card);border:1px solid var(--border-hi);border-radius:16px;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,0.45);">
+      <img src="assets/bybit-btc-strategy-lab-live-chart-btcusdt-30m-rust-jepa.png" width="1436" height="1036" alt="Bybit BTC Strategy Lab Live Strategy Chart showing BTCUSDT 30m candlesticks, EMA(5/12), Bollinger Bands (20,2), Supertrend, combined LONG + SHORT ROE markers, and RSI(14)/MFI(14) oscillators" title="Bybit BTC Strategy Lab — Rust &amp; Apple Silicon MLX Live Strategy Chart (BTCUSDT 30m)" style="display:block;width:100%;height:auto;border-radius:10px;" loading="eager" decoding="async">
+      <figcaption style="padding:10px 6px 2px;font-size:12.5px;color:var(--muted);text-align:center;">
+        Live Strategy Chart — BTCUSDT 30m candlesticks, Fast/Slow EMA(5/12), Bollinger(20,2), Supertrend, aggregated ROE markers, and RSI(14)/MFI(14) oscillator panel.
+      </figcaption>
+    </figure>
+    <div class="cta-row">
+      <a class="btn primary" href="#repos">Explore the 3 Repositories</a>
+      <a class="btn thesis" href="thesis_paper.pdf" target="_blank" rel="noopener">📄 Read Technical Thesis (PDF)</a>
+      <a class="btn sponsor" href="https://github.com/sponsors/ProperProperProper" target="_blank" rel="noopener">♥ Sponsor on GitHub</a>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat">
+      <div class="stat-val" style="color:var(--blue)">5d + 256</div>
+      <div class="stat-lbl">Rolling 30m Eval + Warmup (496 bars)</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" style="color:var(--green)">LONG + SHORT</div>
+      <div class="stat-lbl">Mandatory Combined Portfolio</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" style="color:var(--amber)">10 Candles</div>
+      <div class="stat-lbl">Improvement-Only Hot-Load</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" style="color:var(--purple)">100% Local</div>
+      <div class="stat-lbl">Apple Silicon · Zero Cloud</div>
+    </div>
+  </section>
+
+  <div class="sec-head" id="notes">
+    <div>
+      <h2>Engineering Notes</h2>
+      <p>Design trade-offs behind a causal, local-first perpetuals stack — written for systematic traders and systems engineers.</p>
+    </div>
+  </div>
+  <section class="essay">
+    <div class="essay-lead">
+      <h3>Why backtests lie — and how this stack closes the sim-to-live gap</h3>
+      <p>
+        Most retail crypto bots fail before their first live fill: Python backtests quietly leak future highs/lows, single-direction strategies overfit a two-week bull trend, and live runners drift away from the research code that produced the signal. This project was built from scratch in Rust around four strict invariants.
+      </p>
+    </div>
+    <div class="essay-col">
+      <h4><span class="essay-num">01</span> One Rust state machine, zero translation drift</h4>
+      <p>
+        Both <code>standalone_backtester</code> and <code>paper_bot</code>/<code>live_bot</code> compile the exact same Rust strategy engine (<code>alternative_grid.rs</code>). There is no Pine Script rewrite, no Python-to-C++ port, and no BBO-spread illusion — closed bar <em>t</em> signals execute deterministically on bar <em>t+1</em> with explicit taker fees and funding.
+      </p>
+      <h4><span class="essay-num">02</span> Structural symmetry: LONG + SHORT always</h4>
+      <p>
+        Directional bias is the easiest way to fool an optimizer on a 5-day window. The backtester is hard-coded to evaluate and promote only combined <code>BACKTESTER_COMBINED_LS</code> portfolios — pairing independent long and short legs into a non-overlapping one-way book selected by risk-adjusted return (<code>return / max(drawdown, 1%)</code>), with Log-Wealth and CVaR<sub>95%</sub> logged alongside as a diagnostic metric.
+      </p>
+    </div>
+    <div class="essay-col">
+      <h4><span class="essay-num">03</span> Regime geometry over lagging indicators</h4>
+      <p>
+        Rather than stacking more moving averages, the stack computes strictly causal Depth-2 Path Signatures and signed Lévy Area in pure Rust alongside a local 4-layer Causal Transformer NeuralJEPA on Apple Silicon — separating trend expansion from chop without touching cloud GPUs.
+      </p>
+      <h4><span class="essay-num">04</span> Fail-closed execution, never silent optimism</h4>
+      <p>
+        Strategy hot-loading runs once every 10 candle opens <em>after</em> signal evaluation, only when flat, and only if the new run strictly improves risk-adjusted score. On Bybit Mainnet, <code>live_bot</code> starts disarmed, reads account-native leverage, and fails closed on API errors, Hedge-mode drift, or daily-loss breaches.
+      </p>
+    </div>
+  </section>
+
+  <div class="sec-head" id="architecture">
+    <div>
+      <h2>End-to-End Pipeline</h2>
+      <p>Decoupled research compute, real-time paper validation, fail-closed live execution, and offline MLX training.</p>
+    </div>
+  </div>
+  <section class="pipeline">
+    <div class="node">
+      <div class="node-top"><span class="badge bt">BT</span><span class="port">:8788</span></div>
+      <h3>1. Backtester / Strategy Finder</h3>
+      <p>Evaluates 21 entry families &times; exit stacks on rolling 30m Bybit candles, promoting combined <code>BACKTESTER_COMBINED_LS</code> portfolios.</p>
+    </div>
+    <div class="node">
+      <div class="node-top"><span class="badge pt">PT</span><span class="port">:8787</span></div>
+      <h3>2. Paper Trader</h3>
+      <p>Real-time isolated-margin execution using the exact Rust signal math, with live candlestick + indicator chart and ROE tracking.</p>
+    </div>
+    <div class="node">
+      <div class="node-top"><span class="badge lt">LT</span><span class="port">:8789</span></div>
+      <h3>3. Live Trader</h3>
+      <p>Mirrors signals onto Bybit v5 Mainnet via Market orders with <code>--arm-live</code>, notional/loss caps, 2m equity chart, and JSONL audit log.</p>
+    </div>
+    <div class="node">
+      <div class="node-top"><span class="badge mlx">MLX</span><span class="port">:8765</span></div>
+      <h3>4. Offline MLX Training</h3>
+      <p>Trains Neural JEPA encoders (1m–35m) and local Qwen LoRA adapters on offline artifacts with strict chronological splits.</p>
+    </div>
+  </section>
+
+  <div class="sec-head" id="repos">
+    <div>
+      <h2>Ecosystem Repositories</h2>
+      <p>Three focused open-source repositories designed to run together locally (set <code>BACKTESTER_ADDR=127.0.0.1:8788</code> to restrict the backtester to loopback).</p>
+    </div>
+  </div>
+  <section class="grid-3">
+    <article class="card">
+      <div>
+        <span class="badge bt">BT · :8788</span>
+        <h3>bybit-btc-backtester</h3>
+        <p>Standalone Rust bidirectional backtester and local PyTorch MPS/CPU 4-layer Causal Transformer NeuralJEPA trainer.</p>
+        <div class="chips">
+          <span class="chip">Rust</span>
+          <span class="chip">BACKTESTER_COMBINED_LS</span>
+          <span class="chip">NeuralJEPA</span>
+          <span class="chip">CVaR95%</span>
+        </div>
+      </div>
+      <a class="repo-link" href="https://github.com/ProperProperProper/bybit-btc-backtester" target="_blank" rel="noopener">
+        <span>ProperProperProper/bybit-btc-backtester</span><span>↗</span>
+      </a>
+    </article>
+
+    <article class="card">
+      <div>
+        <span class="badge pt">PT :8787</span> <span class="badge lt">LT :8789</span>
+        <h3>bybit-btc-paper-trader</h3>
+        <p>Houses both <code>paper_bot</code> (real-time paper trader) and <code>live_bot</code> (armed Bybit v5 Mainnet trader) with interactive charts and audit logging.</p>
+        <div class="chips">
+          <span class="chip">paper_bot</span>
+          <span class="chip">live_bot</span>
+          <span class="chip">Bybit v5</span>
+          <span class="chip">JSONL Audit</span>
+        </div>
+      </div>
+      <a class="repo-link" href="https://github.com/ProperProperProper/bybit-btc-paper-trader" target="_blank" rel="noopener">
+        <span>ProperProperProper/bybit-btc-paper-trader</span><span>↗</span>
+      </a>
+    </article>
+
+    <article class="card">
+      <div>
+        <span class="badge mlx">MLX · :8765</span>
+        <h3>trading-mlx</h3>
+        <p>Offline Apple Silicon MLX training pipeline for Neural JEPA encoders and risk-targeted Qwen LoRA fine-tuning with zero exchange connectivity.</p>
+        <div class="chips">
+          <span class="chip">Apple MLX</span>
+          <span class="chip">Qwen LoRA</span>
+          <span class="chip">JEPA</span>
+          <span class="chip">Offline</span>
+        </div>
+      </div>
+      <a class="repo-link" href="https://github.com/ProperProperProper/trading-mlx" target="_blank" rel="noopener">
+        <span>ProperProperProper/trading-mlx</span><span>↗</span>
+      </a>
+    </article>
+  </section>
+
+  <div class="sec-head" id="thesis">
+    <div>
+      <h2>Research Thesis &amp; Technical Paper</h2>
+      <p>Formal mathematical specification, causality proofs, and system architecture (December 2026).</p>
+    </div>
+  </div>
+  <section class="thesis-card">
+    <div>
+      <span class="pill blue">Technical Research Specification · PDF</span>
+      <h3>Autonomous Causal Quantitative Trading for BTCUSDT Perpetual Futures</h3>
+      <p>
+        Documents the exact mathematical parity between offline backtesting and online execution, pure-Rust Depth-2 Path Signatures &amp; signed Lévy Area, Distributional JEPA regime classification, Log-Wealth + CVaR<sub>95%</sub> scoring, and local Apple Silicon M4 Temporal-Transformer NeuralJEPA training.
+      </p>
+      <div class="cta-row" style="justify-content:flex-start">
+        <a class="btn thesis" href="thesis_paper.pdf" target="_blank" rel="noopener">📄 Open Full Thesis PDF ↗</a>
+        <a class="btn" href="https://github.com/ProperProperProper/bybit-btc-strategy-lab" target="_blank" rel="noopener">View Hub Repo ↗</a>
+      </div>
+    </div>
+    <ul class="thesis-list">
+      <li><strong>Strict Zero-Lookahead Causality</strong> — closed bar <em>t</em> signals fill on bar <em>t+1</em>.</li>
+      <li><strong>Pure-Rust Path-Signature JEPA</strong> — online Welford standardization &amp; ridge regression.</li>
+      <li><strong>No-BBO Deterministic Execution</strong> — replay-free closed-form signal parity.</li>
+      <li><strong>Isolated-Margin Accounting</strong> — funding, taker fees, and liquidation modeling.</li>
+    </ul>
+  </section>
+
+  <div class="sec-head" id="safety">
+    <div>
+      <h2>Fail-Closed Live Execution Guardrails</h2>
+      <p>Engineered to protect real capital when running <code>live_bot</code> on Bybit Mainnet.</p>
+    </div>
+  </div>
+  <section class="grid-2">
+    <div class="safety-item">
+      <h3>Disarmed by Default + Explicit <code>--arm-live</code></h3>
+      <p>Starts in dry-run mode unless explicitly armed. Emergency Flatten (<code>POST /api/flatten</code>) disarms, stops the runner, and closes open positions with <code>reduceOnly: true</code> when started with <code>--arm-live</code> (dry-run otherwise).</p>
+    </div>
+    <div class="safety-item">
+      <h3>Notional &amp; Daily-Loss Circuit Breakers</h3>
+      <p>Caps order size with <code>--max-notional-usd</code> and monitors paginated UTC-day Bybit closed PnL against <code>--max-daily-loss-usd</code>, auto-disarming on breach and failing closed (skipping execution) on API or pagination errors.</p>
+    </div>
+    <div class="safety-item">
+      <h3>Account-Native Leverage &amp; One-Way Mode</h3>
+      <p>Reads your Bybit account's configured leverage directly from <code>/v5/position/list</code> (never mutating it) and fails closed if Hedge-mode positions are detected.</p>
+    </div>
+    <div class="safety-item">
+      <h3>Persistent Structured Audit Trail</h3>
+      <p>Logs every <code>STARTUP</code>, <code>TICK</code>, <code>ORDER</code>, 2-minute <code>EQUITY</code> sample, <code>CONTROL</code>, and <code>CIRCUIT_BREAKER</code> event to <code>live_audit.jsonl</code>.</p>
+    </div>
+  </section>
+
+  <div class="sec-head" id="quickstart">
+    <div>
+      <h2>Quick Start</h2>
+      <p>Build and run the Rust stack on macOS Apple Silicon or Linux, plus optional offline Apple Silicon MLX training. Clone <code>bybit-btc-backtester</code> and <code>bybit-btc-paper-trader</code> as sibling directories and run each service in its own terminal.</p>
+    </div>
+  </div>
+  <section class="terminal">
+    <div class="term-bar">
+      <span>zsh · Local Stack (:8788 / :8787 / :8789 / :8765)</span>
+      <button type="button" class="copy-btn" aria-label="Copy quick start commands" onclick="navigator.clipboard.writeText(document.getElementById('qs-cmd').textContent).then(()=>{this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500)}).catch(()=>{this.textContent='Select & Copy'})">Copy</button>
+    </div>
+    <pre class="term-code" id="qs-cmd"># Clone sibling repositories in a shared workspace directory
+git clone https://github.com/ProperProperProper/bybit-btc-backtester.git
+git clone https://github.com/ProperProperProper/bybit-btc-paper-trader.git
+git clone https://github.com/ProperProperProper/trading-mlx.git
+
+# Terminal 1 — Backtester / Strategy Finder (:8788)
+cd bybit-btc-backtester &amp;&amp; cargo build --release --bin standalone_backtester
+BACKTESTER_ADDR=127.0.0.1:8788 ./target/release/standalone_backtester
+
+# Terminal 2 — Paper Trader (:8787)
+cd bybit-btc-paper-trader &amp;&amp; cargo build --release --bin paper_bot --bin live_bot
+./target/release/paper_bot --tick-secs 60 --port 8787
+
+# Terminal 3 — Live Trader (:8789, dry-run by default; add --arm-live for Mainnet)
+cd bybit-btc-paper-trader
+./target/release/live_bot --tick-secs 60 --port 8789
+
+# Terminal 4 (Optional, Apple Silicon) — Offline MLX Training (:8765)
+cd trading-mlx &amp;&amp; python3 scripts/dashboard.py --root .</pre>
+  </section>
+
+  <div class="sec-head" id="faq">
+    <div>
+      <h2>Frequently Asked Questions</h2>
+      <p>Key architectural details for developers, researchers, and AI indexers.</p>
+    </div>
+  </div>
+  <section class="faq">
+    <details open>
+      <summary>How do the three repositories work together?</summary>
+      <p><code>bybit-btc-backtester</code> (:8788) discovers and promotes combined LONG + SHORT strategies on rolling 5-day + warmup 30m BTCUSDT candles. <code>bybit-btc-paper-trader</code> runs <code>paper_bot</code> (:8787) and <code>live_bot</code> (:8789), hot-loading strictly improved strategies every 10 candle opens. <code>trading-mlx</code> (:8765) runs offline Apple Silicon MLX training for Neural JEPA encoders and Qwen LoRA adapters.</p>
+    </details>
+    <details>
+      <summary>Does live_bot place real orders immediately?</summary>
+      <p>No. <code>live_bot</code> defaults to DISARMED (dry-run) mode. Real Bybit Mainnet Market orders require explicitly passing <code>--arm-live</code>, and remain bounded by <code>--max-notional-usd</code> and <code>--max-daily-loss-usd</code> fail-closed circuit breakers.</p>
+    </details>
+    <details>
+      <summary>Where can I read the formal math and causality proofs?</summary>
+      <p>Open the full <a href="thesis_paper.pdf" target="_blank" rel="noopener" style="color:var(--blue)">Technical Thesis PDF</a> for formal definitions of Depth-2 Path Signatures, Distributional JEPA, Log-Wealth + CVaR<sub>95%</sub> scoring, and isolated-margin accounting.</p>
+    </details>
+  </section>
+
+  <footer>
+    <div>Educational &amp; quantitative engineering research only — not financial advice.</div>
+    <div class="footer-links">
+      <a href="https://github.com/ProperProperProper" target="_blank" rel="noopener">@ProperProperProper</a>
+      <a href="thesis_paper.pdf" target="_blank" rel="noopener">Thesis PDF</a>
+      <a href="llms.txt" target="_blank" rel="noopener">llms.txt</a>
+      <a href="sitemap.xml" target="_blank" rel="noopener">sitemap.xml</a>
+      <a href="https://github.com/sponsors/ProperProperProper" target="_blank" rel="noopener">Sponsor</a>
+    </div>
+  </footer>
+</main>
+</body>
+</html>

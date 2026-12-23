@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://properproperproper.github.io/bybit-btc-strategy-lab/</loc>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://properproperproper.github.io/bybit-btc-strategy-lab/assets/bybit-btc-strategy-lab-live-chart-btcusdt-30m-rust-jepa.png</image:loc>
+      <image:title>Bybit BTC Strategy Lab — BTCUSDT 30m Live Strategy Chart (Rust + Apple Silicon MLX)</image:title>
+      <image:caption>BTCUSDT 30m candlesticks, EMA(5/12), Bollinger Bands (20,2), Supertrend, combined LONG + SHORT ROE markers, and RSI(14)/MFI(14) oscillators.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://properproperproper.github.io/bybit-btc-strategy-lab/thesis_paper.pdf</loc>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://properproperproper.github.io/bybit-btc-strategy-lab/llms.txt</loc>
+    <priority>0.8</priority>
+  </url>
+</urlset>
