@@ -1,4 +1,5 @@
 # Bybit BTC Strategy Lab
+<img width="955" height="778" alt="Screenshot 2026-12-24 at 1 03 23 AM" src="https://github.com/user-attachments/assets/b61ab98e-63ca-48e8-a60a-22a455dbb497" />
 
 An end-to-end, local-first **Rust + Apple Silicon MLX** algorithmic trading and research ecosystem for **Bybit BTCUSDT Linear Perpetuals** — combining bidirectional **LONG + SHORT** strategy discovery, isolated-margin paper trading, safety-capped live Bybit v5 execution, Neural JEPA regime detection, and offline Apple Silicon MLX fine-tuning.
 
