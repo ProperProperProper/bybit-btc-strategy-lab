@@ -377,6 +377,42 @@
   }
   .safety-item h3 { margin: 0 0 6px; font-size: 15px; }
   .safety-item p { margin: 0; font-size: 13.5px; color: var(--muted); }
+  .essay {
+    background: linear-gradient(180deg, rgba(17, 25, 40, 0.88), rgba(10, 15, 28, 0.92));
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 32px 30px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+  @media (max-width: 820px) { .essay { grid-template-columns: 1fr; } }
+  .essay-lead {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 18px;
+    margin-bottom: 4px;
+  }
+  .essay-lead h3 { margin: 0 0 8px; font-size: 21px; letter-spacing: -0.02em; }
+  .essay-lead p { margin: 0; color: var(--muted); font-size: 15px; max-width: 780px; }
+  .essay-col h4 {
+    margin: 0 0 6px;
+    font-size: 14.5px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .essay-num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: var(--blue);
+    background: rgba(56, 189, 248, 0.12);
+    padding: 2px 6px;
+    border-radius: 5px;
+  }
+  .essay-col p { margin: 0 0 18px; font-size: 13.8px; color: var(--muted); }
+  .essay-col p:last-child { margin-bottom: 0; }
   .terminal {
     background: #070b14;
     border: 1px solid var(--border-hi);
@@ -455,6 +491,7 @@
       <span>Bybit BTC Strategy Lab</span>
     </a>
     <div class="nav-links">
+      <a href="#notes">Notes</a>
       <a href="#architecture">Architecture</a>
       <a href="#repos">Repositories</a>
       <a href="#thesis">Thesis</a>
@@ -499,6 +536,41 @@
     <div class="stat">
       <div class="stat-val" style="color:var(--purple)">100% Local</div>
       <div class="stat-lbl">Apple Silicon · Zero Cloud</div>
+    </div>
+  </section>
+
+  <div class="sec-head" id="notes">
+    <div>
+      <h2>Engineering Notes</h2>
+      <p>Design trade-offs behind a causal, local-first perpetuals stack — written for systematic traders and systems engineers.</p>
+    </div>
+  </div>
+  <section class="essay">
+    <div class="essay-lead">
+      <h3>Why backtests lie — and how this stack closes the sim-to-live gap</h3>
+      <p>
+        Most retail crypto bots fail before their first live fill: Python backtests quietly leak future highs/lows, single-direction strategies overfit a two-week bull trend, and live runners drift away from the research code that produced the signal. This project was built from scratch in Rust around four strict invariants.
+      </p>
+    </div>
+    <div class="essay-col">
+      <h4><span class="essay-num">01</span> One Rust state machine, zero translation drift</h4>
+      <p>
+        Both <code>standalone_backtester</code> and <code>paper_bot</code>/<code>live_bot</code> compile the exact same Rust strategy engine (<code>alternative_grid.rs</code>). There is no Pine Script rewrite, no Python-to-C++ port, and no BBO-spread illusion — closed bar <em>t</em> signals execute deterministically on bar <em>t+1</em> with explicit taker fees and funding.
+      </p>
+      <h4><span class="essay-num">02</span> Structural symmetry: LONG + SHORT always</h4>
+      <p>
+        Directional bias is the easiest way to fool an optimizer on a 5-day window. The backtester is hard-coded to evaluate and promote only combined <code>BACKTESTER_COMBINED_LS</code> portfolios — pairing independent long and short legs into a non-overlapping one-way book scored by Log-Wealth and CVaR<sub>95%</sub>.
+      </p>
+    </div>
+    <div class="essay-col">
+      <h4><span class="essay-num">03</span> Regime geometry over lagging indicators</h4>
+      <p>
+        Rather than stacking more moving averages, the stack computes strictly causal Depth-2 Path Signatures and signed Lévy Area in pure Rust alongside a local 4-layer Causal Transformer NeuralJEPA on Apple Silicon — separating trend expansion from chop without touching cloud GPUs.
+      </p>
+      <h4><span class="essay-num">04</span> Fail-closed execution, never silent optimism</h4>
+      <p>
+        Strategy hot-loading runs once every 10 candle opens <em>after</em> signal evaluation, only when flat, and only if the new run strictly improves risk-adjusted score. On Bybit Mainnet, <code>live_bot</code> starts disarmed, reads account-native leverage, and fails closed on API errors, Hedge-mode drift, or daily-loss breaches.
+      </p>
     </div>
   </section>
 
