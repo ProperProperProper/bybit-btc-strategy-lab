@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bybit BTC Strategy Lab — Autonomous Causal Quantitative Trading in Rust &amp; Apple Silicon MLX</title>
-<meta name="description" content="Open-source Rust and Apple Silicon MLX algorithmic trading lab for Bybit BTCUSDT Perpetuals: bidirectional LONG + SHORT strategy discovery, isolated-margin paper trading, safety-capped live Bybit v5 execution, Neural JEPA regime detection, and peer-review technical thesis.">
+<meta name="description" content="Open-source Rust and Apple Silicon MLX algorithmic trading lab for Bybit BTCUSDT Perpetuals: bidirectional LONG + SHORT strategy discovery, isolated-margin paper trading, safety-capped live Bybit v5 execution, Neural JEPA regime detection, and technical research thesis.">
 <meta property="og:title" content="Bybit BTC Strategy Lab — Rust + Apple Silicon MLX">
 <meta property="og:description" content="Autonomous causal quantitative trading ecosystem for Bybit BTCUSDT: Backtester / Strategy Finder, Paper Trader, Live Bybit v5 Trader, NeuralJEPA, and offline MLX training.">
 <meta property="og:type" content="website">
@@ -31,7 +31,7 @@
     },
     {
       "@type": "ScholarlyArticle",
-      "headline": "Autonomous Causal Quantitative Trading for BTCUSDT Perpetual Futures: Bidirectional Combined Long-Short Optimization, Local Temporal-Transformer NeuralJEPA, and Real-Time Paper Execution",
+      "headline": "Autonomous Causal Quantitative Trading for BTCUSDT Perpetual Futures: Bidirectional Combined Long–Short Optimization, Local Temporal-Transformer NeuralJEPA, and Real-Time Paper Execution",
       "datePublished": "2026-12-22",
       "url": "https://properproperproper.github.io/bybit-btc-strategy-lab/thesis_paper.pdf",
       "author": { "@type": "Organization", "name": "Quantitative Systems Research" }
@@ -183,6 +183,7 @@
     line-height: 1.08;
     letter-spacing: -0.03em;
     background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+    background-clip: text;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
   }
@@ -533,7 +534,7 @@
   <div class="sec-head" id="repos">
     <div>
       <h2>Ecosystem Repositories</h2>
-      <p>Three focused open-source repositories designed to run together seamlessly on localhost.</p>
+      <p>Three focused open-source repositories designed to run together locally (set <code>BACKTESTER_ADDR=127.0.0.1:8788</code> to restrict the backtester to loopback).</p>
     </div>
   </div>
   <section class="grid-3">
@@ -597,7 +598,7 @@
   </div>
   <section class="thesis-card">
     <div>
-      <span class="pill blue">Peer-Review Technical Specification · PDF</span>
+      <span class="pill blue">Technical Research Specification · PDF</span>
       <h3>Autonomous Causal Quantitative Trading for BTCUSDT Perpetual Futures</h3>
       <p>
         Documents the exact mathematical parity between offline backtesting and online execution, pure-Rust Depth-2 Path Signatures &amp; signed Lévy Area, Distributional JEPA regime classification, Log-Wealth + CVaR<sub>95%</sub> scoring, and local Apple Silicon M4 Temporal-Transformer NeuralJEPA training.
@@ -643,28 +644,32 @@
   <div class="sec-head" id="quickstart">
     <div>
       <h2>Quick Start</h2>
-      <p>Build and run the full 3-service local stack on macOS Apple Silicon or Linux.</p>
+      <p>Build and run the Rust stack on macOS Apple Silicon or Linux, plus optional offline Apple Silicon MLX training. Clone <code>bybit-btc-backtester</code> and <code>bybit-btc-paper-trader</code> as sibling directories and run each service in its own terminal.</p>
     </div>
   </div>
   <section class="terminal">
     <div class="term-bar">
-      <span>zsh · Local 3-Service Stack (:8788 / :8787 / :8789)</span>
-      <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('qs-cmd').textContent);this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500)">Copy</button>
+      <span>zsh · Local Stack (:8788 / :8787 / :8789 / :8765)</span>
+      <button class="copy-btn" aria-label="Copy quick start commands" onclick="navigator.clipboard.writeText(document.getElementById('qs-cmd').textContent).then(()=>{this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500)}).catch(()=>{this.textContent='Select & Copy'})">Copy</button>
     </div>
-    <pre class="term-code" id="qs-cmd"># 1. Backtester / Strategy Finder (:8788)
+    <pre class="term-code" id="qs-cmd"># Clone sibling repositories in a shared workspace directory
 git clone https://github.com/ProperProperProper/bybit-btc-backtester.git
-cd bybit-btc-backtester &amp;&amp; cargo build --release --bin standalone_backtester
-./target/release/standalone_backtester
-
-# 2. Paper Trader (:8787) &amp; Live Trader (:8789, dry-run by default)
 git clone https://github.com/ProperProperProper/bybit-btc-paper-trader.git
+git clone https://github.com/ProperProperProper/trading-mlx.git
+
+# Terminal 1 — Backtester / Strategy Finder (:8788)
+cd bybit-btc-backtester &amp;&amp; cargo build --release --bin standalone_backtester
+BACKTESTER_ADDR=127.0.0.1:8788 ./target/release/standalone_backtester
+
+# Terminal 2 — Paper Trader (:8787)
 cd bybit-btc-paper-trader &amp;&amp; cargo build --release --bin paper_bot --bin live_bot
 ./target/release/paper_bot --tick-secs 60 --port 8787
-./target/release/live_bot --tick-secs 60 --port 8789
-# Pass --arm-live --max-notional-usd 250 --max-daily-loss-usd 25 for live Mainnet orders
 
-# 3. Offline Apple-Silicon MLX Training (:8765)
-git clone https://github.com/ProperProperProper/trading-mlx.git
+# Terminal 3 — Live Trader (:8789, dry-run by default; add --arm-live for Mainnet)
+cd bybit-btc-paper-trader
+./target/release/live_bot --tick-secs 60 --port 8789
+
+# Terminal 4 (Optional, Apple Silicon) — Offline MLX Dashboard (:8765)
 cd trading-mlx &amp;&amp; python3 scripts/dashboard.py --root .</pre>
   </section>
 

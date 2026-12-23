@@ -4,7 +4,7 @@
 
 ## Overview
 
-Bybit BTC Strategy Lab is a modular 3-repository system built by @ProperProperProper. It runs 100% locally on Apple Silicon with zero cloud dependencies, exposing local web dashboards for each stage of the pipeline:
+Bybit BTC Strategy Lab is a modular 3-repository system built by @ProperProperProper. It runs 100% locally on macOS (Apple Silicon) or Linux (MLX training requires Apple Silicon) with zero cloud dependencies, exposing local web dashboards for each stage of the pipeline:
 
 1. **Backtester / Strategy Finder (`:8788`)** — Discovers, refines, and promotes combined LONG + SHORT strategies (`BACKTESTER_COMBINED_LS`) on a rolling 5-day + 256 warmup (496 bars) 30-minute Bybit BTCUSDT candle window, with standalone PyTorch MPS/CPU NeuralJEPA training.
 2. **Paper Trader (`:8787`) & Live Trader (`:8789`)** — Two Rust binaries sharing the same signal engine. `paper_bot` runs real-time isolated-margin paper execution; `live_bot` mirrors the strategy onto Bybit v5 Mainnet using Market orders with strict fail-closed safety guardrails.
