@@ -9,7 +9,7 @@
 <meta property="og:description" content="Autonomous causal quantitative trading ecosystem for Bybit BTCUSDT: Backtester / Strategy Finder, Paper Trader, Live Bybit v5 Trader, NeuralJEPA, and offline MLX training.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://properproperproper.github.io/bybit-btc-strategy-lab/">
-<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Bybit BTC Strategy Lab — Rust + Apple Silicon MLX">
 <meta name="twitter:description" content="Open-source Rust + Apple Silicon MLX trading ecosystem for Bybit BTCUSDT: Backtester, Paper Trader, Live Bybit v5 Trader, NeuralJEPA, and Technical Thesis PDF.">
 <link rel="canonical" href="https://properproperproper.github.io/bybit-btc-strategy-lab/">
@@ -484,8 +484,8 @@
 
   <section class="stats">
     <div class="stat">
-      <div class="stat-val" style="color:var(--blue)">5d + 221</div>
-      <div class="stat-lbl">Rolling 30m Eval + Warmup</div>
+      <div class="stat-val" style="color:var(--blue)">5d + 256</div>
+      <div class="stat-lbl">Rolling 30m Eval + Warmup (496 bars)</div>
     </div>
     <div class="stat">
       <div class="stat-val" style="color:var(--green)">LONG + SHORT</div>
@@ -511,7 +511,7 @@
     <div class="node">
       <div class="node-top"><span class="badge bt">BT</span><span class="port">:8788</span></div>
       <h3>1. Strategy Finder</h3>
-      <p>Evaluates 21 entry families &times; exit stacks on rolling 30m Bybit candles, promoting combined <code>COMBINED_LS</code> portfolios.</p>
+      <p>Evaluates 21 entry families &times; exit stacks on rolling 30m Bybit candles, promoting combined <code>BACKTESTER_COMBINED_LS</code> portfolios.</p>
     </div>
     <div class="node">
       <div class="node-top"><span class="badge pt">PT</span><span class="port">:8787</span></div>
@@ -544,7 +544,7 @@
         <p>Standalone Rust bidirectional backtester and local PyTorch MPS/CPU 4-layer Causal Transformer NeuralJEPA trainer.</p>
         <div class="chips">
           <span class="chip">Rust</span>
-          <span class="chip">COMBINED_LS</span>
+          <span class="chip">BACKTESTER_COMBINED_LS</span>
           <span class="chip">NeuralJEPA</span>
           <span class="chip">CVaR95%</span>
         </div>
@@ -624,11 +624,11 @@
   <section class="grid-2">
     <div class="safety-item">
       <h3>Disarmed by Default + Explicit <code>--arm-live</code></h3>
-      <p>Starts in dry-run mode unless explicitly armed. Emergency Flatten (<code>POST /api/flatten</code>) disarms, stops the runner, and closes open positions with <code>reduceOnly: true</code>.</p>
+      <p>Starts in dry-run mode unless explicitly armed. Emergency Flatten (<code>POST /api/flatten</code>) disarms, stops the runner, and closes open positions with <code>reduceOnly: true</code> when started with <code>--arm-live</code> (dry-run otherwise).</p>
     </div>
     <div class="safety-item">
       <h3>Notional &amp; Daily-Loss Circuit Breakers</h3>
-      <p>Caps order size with <code>--max-notional-usd</code> and monitors paginated UTC-day Bybit closed PnL against <code>--max-daily-loss-usd</code>, auto-disarming on breach or API error.</p>
+      <p>Caps order size with <code>--max-notional-usd</code> and monitors paginated UTC-day Bybit closed PnL against <code>--max-daily-loss-usd</code>, auto-disarming on breach and failing closed (skipping execution) on API or pagination errors.</p>
     </div>
     <div class="safety-item">
       <h3>Account-Native Leverage &amp; One-Way Mode</h3>
@@ -661,7 +661,11 @@ git clone https://github.com/ProperProperProper/bybit-btc-paper-trader.git
 cd bybit-btc-paper-trader &amp;&amp; cargo build --release --bin paper_bot --bin live_bot
 ./target/release/paper_bot --tick-secs 60 --port 8787
 ./target/release/live_bot --tick-secs 60 --port 8789
-# Pass --arm-live --max-notional-usd 250 --max-daily-loss-usd 25 for live Mainnet orders</pre>
+# Pass --arm-live --max-notional-usd 250 --max-daily-loss-usd 25 for live Mainnet orders
+
+# 3. Offline Apple-Silicon MLX Training (:8765)
+git clone https://github.com/ProperProperProper/trading-mlx.git
+cd trading-mlx &amp;&amp; python3 scripts/dashboard.py --root .</pre>
   </section>
 
   <div class="sec-head" id="faq">
