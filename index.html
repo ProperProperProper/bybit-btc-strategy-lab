@@ -41,18 +41,26 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "How do the three repositories in Bybit BTC Strategy Lab work together?",
+          "name": "How do the three repositories work together?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "bybit-btc-backtester (:8788) discovers and promotes combined LONG + SHORT strategies on rolling 5-day + warmup 30m BTCUSDT candles. bybit-btc-paper-trader runs paper_bot (:8787) and live_bot (:8789), hot-loading strictly improved strategies every 10 candle opens. trading-mlx (:8765) runs offline Apple Silicon MLX training for Neural JEPA encoders and Qwen LoRA adapters."
+            "text": "bybit-btc-backtester (:8788) discovers and promotes combined LONG + SHORT strategies on rolling 5-day + 256 warmup 30m BTCUSDT candles. bybit-btc-paper-trader runs paper_bot (:8787) and live_bot (:8789), hot-loading strictly improved strategies every 10 candle opens. trading-mlx (:8765) runs offline Apple Silicon MLX training for Neural JEPA encoders and Qwen LoRA adapters."
           }
         },
         {
           "@type": "Question",
-          "name": "Is live_bot safe to run by default?",
+          "name": "Does live_bot place real orders immediately?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. live_bot starts DISARMED in dry-run mode unless --arm-live is explicitly passed, enforces --max-notional-usd and --max-daily-loss-usd fail-closed circuit breakers, uses reduceOnly on all exits, and logs every event to live_audit.jsonl."
+            "text": "No. live_bot defaults to DISARMED (dry-run) mode. Real Bybit Mainnet Market orders require explicitly passing --arm-live, and remain bounded by --max-notional-usd and --max-daily-loss-usd fail-closed circuit breakers."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where can I read the formal math and causality proofs?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open the full Technical Thesis PDF at https://properproperproper.github.io/bybit-btc-strategy-lab/thesis_paper.pdf for formal definitions of Depth-2 Path Signatures, Distributional JEPA, Log-Wealth + CVaR95% scoring, and isolated-margin accounting."
           }
         }
       ]
@@ -71,7 +79,7 @@
     --border-hi: rgba(148, 163, 184, 0.32);
     --text: #f8fafc;
     --muted: #94a3b8;
-    --dim: #64748b;
+    --dim: #8a9bb5;
     --blue: #38bdf8;
     --amber: #fbbf24;
     --green: #34d399;
@@ -255,6 +263,7 @@
   .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
 
   .sec-head {
+    scroll-margin-top: 76px;
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
@@ -559,7 +568,7 @@
       </p>
       <h4><span class="essay-num">02</span> Structural symmetry: LONG + SHORT always</h4>
       <p>
-        Directional bias is the easiest way to fool an optimizer on a 5-day window. The backtester is hard-coded to evaluate and promote only combined <code>BACKTESTER_COMBINED_LS</code> portfolios — pairing independent long and short legs into a non-overlapping one-way book scored by Log-Wealth and CVaR<sub>95%</sub>.
+        Directional bias is the easiest way to fool an optimizer on a 5-day window. The backtester is hard-coded to evaluate and promote only combined <code>BACKTESTER_COMBINED_LS</code> portfolios — pairing independent long and short legs into a non-overlapping one-way book selected by risk-adjusted return (<code>return / max(drawdown, 1%)</code>), with Log-Wealth and CVaR<sub>95%</sub> logged alongside as a diagnostic metric.
       </p>
     </div>
     <div class="essay-col">
@@ -722,7 +731,7 @@
   <section class="terminal">
     <div class="term-bar">
       <span>zsh · Local Stack (:8788 / :8787 / :8789 / :8765)</span>
-      <button class="copy-btn" aria-label="Copy quick start commands" onclick="navigator.clipboard.writeText(document.getElementById('qs-cmd').textContent).then(()=>{this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500)}).catch(()=>{this.textContent='Select & Copy'})">Copy</button>
+      <button type="button" class="copy-btn" aria-label="Copy quick start commands" onclick="navigator.clipboard.writeText(document.getElementById('qs-cmd').textContent).then(()=>{this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500)}).catch(()=>{this.textContent='Select & Copy'})">Copy</button>
     </div>
     <pre class="term-code" id="qs-cmd"># Clone sibling repositories in a shared workspace directory
 git clone https://github.com/ProperProperProper/bybit-btc-backtester.git
