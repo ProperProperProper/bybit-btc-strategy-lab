@@ -4,4 +4,12 @@
     <loc>https://properproperproper.github.io/bybit-btc-strategy-lab/</loc>
     <priority>1.0</priority>
   </url>
+  <url>
+    <loc>https://properproperproper.github.io/bybit-btc-strategy-lab/thesis_paper.pdf</loc>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://properproperproper.github.io/bybit-btc-strategy-lab/llms.txt</loc>
+    <priority>0.8</priority>
+  </url>
 </urlset>
