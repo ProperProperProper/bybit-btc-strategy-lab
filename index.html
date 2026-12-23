@@ -3,167 +3,559 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bybit BTC Strategy Lab — Rust + Apple Silicon MLX Trading Ecosystem</title>
-<meta name="description" content="Open-source Rust and Apple Silicon MLX algorithmic trading lab for Bybit BTCUSDT Perpetuals: bidirectional LONG + SHORT backtester, isolated-margin paper trader, safety-capped live trader, and Neural JEPA + Qwen LoRA training.">
+<title>Bybit BTC Strategy Lab — Autonomous Causal Quantitative Trading in Rust &amp; Apple Silicon MLX</title>
+<meta name="description" content="Open-source Rust and Apple Silicon MLX algorithmic trading lab for Bybit BTCUSDT Perpetuals: bidirectional LONG + SHORT strategy discovery, isolated-margin paper trading, safety-capped live Bybit v5 execution, Neural JEPA regime detection, and peer-review technical thesis.">
 <meta property="og:title" content="Bybit BTC Strategy Lab — Rust + Apple Silicon MLX">
-<meta property="og:description" content="End-to-end Rust + MLX trading ecosystem for Bybit BTCUSDT: Backtester / Strategy Finder, Paper Trader, Live Bybit v5 Trader, and offline MLX training.">
+<meta property="og:description" content="Autonomous causal quantitative trading ecosystem for Bybit BTCUSDT: Backtester / Strategy Finder, Paper Trader, Live Bybit v5 Trader, NeuralJEPA, and offline MLX training.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://properproperproper.github.io/bybit-btc-strategy-lab/">
 <link rel="canonical" href="https://properproperproper.github.io/bybit-btc-strategy-lab/">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322c55e'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='28' fill='%230a0e17'%3ELAB%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322c55e'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='26' fill='%23070b14'%3ELAB%3C/text%3E%3C/svg%3E">
 <style>
   :root {
-    --bg: #0a0e17;
-    --card: #121926;
-    --elev: #172030;
-    --border: #243146;
-    --text: #f1f5f9;
+    --bg: #060911;
+    --bg-soft: #0c1220;
+    --card: rgba(17, 25, 40, 0.78);
+    --card-solid: #111928;
+    --border: rgba(148, 163, 184, 0.16);
+    --border-hi: rgba(148, 163, 184, 0.32);
+    --text: #f8fafc;
     --muted: #94a3b8;
-    --blue: #3b82f6;
-    --amber: #f59e0b;
-    --green: #22c55e;
-    --purple: #a78bfa;
+    --dim: #64748b;
+    --blue: #38bdf8;
+    --amber: #fbbf24;
+    --green: #34d399;
+    --purple: #c084fc;
+    --pink: #f472b6;
   }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body {
     margin: 0;
-    padding: 40px 20px 64px;
-    background: var(--bg);
+    background:
+      radial-gradient(900px 500px at 12% -10%, rgba(56, 189, 248, 0.14), transparent 60%),
+      radial-gradient(800px 500px at 88% 0%, rgba(52, 211, 153, 0.12), transparent 55%),
+      radial-gradient(700px 500px at 50% 100%, rgba(192, 132, 252, 0.09), transparent 60%),
+      var(--bg);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
     line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 980px; margin: 0 auto; }
+  a { color: inherit; }
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    background: rgba(6, 9, 17, 0.78);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+  }
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--green);
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.8);
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .nav-links a { text-decoration: none; transition: color 0.15s; }
+  .nav-links a:hover { color: var(--text); }
+  .nav-sponsor {
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(244, 114, 182, 0.14);
+    border: 1px solid rgba(244, 114, 182, 0.4);
+    color: var(--pink) !important;
+    font-weight: 600;
+  }
+  @media (max-width: 720px) { .nav-links a:not(.nav-sponsor) { display: none; } }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 48px 20px 80px; }
+
   .hero {
-    padding: 36px 28px;
-    background: linear-gradient(145deg, #121926, #0f172a);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    margin-bottom: 28px;
+    text-align: center;
+    padding: 48px 20px 44px;
+    position: relative;
   }
-  .eyebrow {
-    display: inline-block;
-    font-size: 12px;
+  .pill-row {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+  .pill {
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--green);
-    margin-bottom: 10px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(17, 25, 40, 0.85);
+    color: var(--muted);
   }
-  h1 { margin: 0 0 12px; font-size: 34px; line-height: 1.15; letter-spacing: -0.02em; }
-  .lead { margin: 0 0 22px; color: var(--muted); font-size: 16px; max-width: 760px; }
-  .cta-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .pill.green { color: var(--green); border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.08); }
+  .pill.blue { color: var(--blue); border-color: rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.08); }
+  .pill.purple { color: var(--purple); border-color: rgba(192, 132, 252, 0.35); background: rgba(192, 132, 252, 0.08); }
+
+  h1 {
+    margin: 0 auto 16px;
+    max-width: 820px;
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .lead {
+    margin: 0 auto 30px;
+    max-width: 720px;
+    font-size: 17px;
+    color: var(--muted);
+  }
+  .cta-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
   .btn {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 16px;
-    border-radius: 8px;
+    padding: 12px 20px;
+    border-radius: 10px;
     font-size: 14px;
     font-weight: 600;
     text-decoration: none;
-    border: 1px solid var(--border);
-    background: var(--elev);
+    border: 1px solid var(--border-hi);
+    background: var(--card);
     color: var(--text);
+    transition: transform 0.15s, border-color 0.15s, background 0.15s;
   }
-  .btn.primary { background: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.5); color: var(--green); }
-  .btn.sponsor { background: rgba(236, 72, 153, 0.14); border-color: rgba(236, 72, 153, 0.45); color: #f472b6; }
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 28px; }
-  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .btn:hover { transform: translateY(-1px); border-color: rgba(255,255,255,0.4); }
+  .btn.primary {
+    background: linear-gradient(135deg, #10b981, #059669);
+    border-color: transparent;
+    color: #03150e;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(16, 185, 129, 0.25);
+  }
+  .btn.thesis {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: var(--blue);
+  }
+  .btn.sponsor {
+    background: rgba(244, 114, 182, 0.12);
+    border-color: rgba(244, 114, 182, 0.4);
+    color: var(--pink);
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin: 26px 0 48px;
+  }
+  @media (max-width: 780px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    text-align: center;
+  }
+  .stat-val {
+    font-size: 22px;
+    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: -0.02em;
+  }
+  .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .sec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin: 56px 0 18px;
+    flex-wrap: wrap;
+  }
+  .sec-head h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .sec-head p { margin: 0; font-size: 14px; color: var(--muted); }
+
+  /* Architecture Pipeline */
+  .pipeline {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+  }
+  @media (max-width: 860px) { .pipeline { grid-template-columns: 1fr; } }
+  .node {
+    background: rgba(6, 9, 17, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    position: relative;
+  }
+  .node-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .badge.bt { background: rgba(56, 189, 248, 0.16); color: var(--blue); }
+  .badge.pt { background: rgba(251, 191, 36, 0.16); color: var(--amber); }
+  .badge.lt { background: rgba(52, 211, 153, 0.16); color: var(--green); }
+  .badge.mlx { background: rgba(192, 132, 252, 0.16); color: var(--purple); }
+  .port { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--dim); }
+  .node h3 { margin: 0 0 6px; font-size: 15px; }
+  .node p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Repo Cards */
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  @media (max-width: 860px) { .grid-3 { grid-template-columns: 1fr; } }
   .card {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 20px;
+    border-radius: 16px;
+    padding: 24px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    transition: border-color 0.2s, transform 0.2s;
   }
-  .tag {
-    display: inline-block;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 3px 9px;
-    border-radius: 999px;
-    margin-bottom: 10px;
-  }
-  .tag.bt { background: rgba(59, 130, 246, 0.16); color: var(--blue); }
-  .tag.pt { background: rgba(245, 158, 11, 0.16); color: var(--amber); }
-  .tag.mlx { background: rgba(167, 139, 250, 0.16); color: var(--purple); }
-  .card h2 { margin: 0 0 8px; font-size: 18px; }
+  .card:hover { border-color: var(--border-hi); transform: translateY(-2px); }
+  .card h3 { margin: 12px 0 8px; font-size: 19px; letter-spacing: -0.01em; }
   .card p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
-  .card a.link { color: var(--text); font-weight: 600; font-size: 13px; text-decoration: none; }
-  .card a.link:hover { text-decoration: underline; }
-  .section {
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+  .chip {
+    font-size: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(148, 163, 184, 0.09);
+    border: 1px solid var(--border);
+    color: #cbd5e1;
+  }
+  .repo-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .repo-link:hover { background: rgba(255, 255, 255, 0.08); }
+
+  /* Thesis Spotlight */
+  .thesis-card {
+    background: linear-gradient(135deg, rgba(17, 25, 40, 0.92), rgba(15, 23, 42, 0.85));
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 18px;
+    padding: 30px 28px;
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 28px;
+    align-items: center;
+  }
+  @media (max-width: 820px) { .thesis-card { grid-template-columns: 1fr; } }
+  .thesis-card h3 { margin: 8px 0 10px; font-size: 22px; line-height: 1.25; }
+  .thesis-card p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  .thesis-list { margin: 0; padding-left: 18px; color: #cbd5e1; font-size: 13px; }
+  .thesis-list li { margin-bottom: 8px; }
+
+  /* Safety Grid */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
+  .safety-item {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 22px 24px;
-    margin-bottom: 20px;
+    border-radius: 14px;
+    padding: 20px;
   }
-  .section h2 { margin: 0 0 12px; font-size: 16px; text-transform: uppercase; letter-spacing: 0.06em; }
-  ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; }
-  li { margin-bottom: 8px; }
-  li strong { color: var(--text); }
-  footer { margin-top: 28px; font-size: 12px; color: var(--muted); text-align: center; }
+  .safety-item h3 { margin: 0 0 6px; font-size: 15px; }
+  .safety-item p { margin: 0; font-size: 13.5px; color: var(--muted); }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    background: rgba(148, 163, 184, 0.12);
+    padding: 2px 6px;
+    border-radius: 5px;
+    color: #e2e8f0;
+  }
+
+  footer {
+    margin-top: 64px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 12.5px;
+    color: var(--dim);
+  }
+  .footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
+  .footer-links a { text-decoration: none; color: var(--muted); }
+  .footer-links a:hover { color: var(--text); }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="hero">
-    <span class="eyebrow">Open-Source · Rust + Apple Silicon MLX</span>
-    <h1>Bybit BTC Strategy Lab</h1>
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#">
+      <span class="brand-dot"></span>
+      <span>Bybit BTC Strategy Lab</span>
+    </a>
+    <div class="nav-links">
+      <a href="#architecture">Architecture</a>
+      <a href="#repos">Repositories</a>
+      <a href="#thesis">Thesis</a>
+      <a href="#safety">Safety</a>
+      <a class="nav-sponsor" href="https://github.com/sponsors/ProperProperProper" target="_blank" rel="noopener">♥ Sponsor</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="pill-row">
+      <span class="pill green">Rust 2024 · Local-First</span>
+      <span class="pill blue">Bybit v5 Linear Perps</span>
+      <span class="pill purple">Apple Silicon MLX + NeuralJEPA</span>
+      <span class="pill">Combined LONG + SHORT</span>
+    </div>
+    <h1>Autonomous Causal Quantitative Trading for BTCUSDT</h1>
     <p class="lead">
-      A local-first algorithmic trading &amp; research ecosystem for <strong>Bybit BTCUSDT Linear Perpetuals</strong> — uniting bidirectional <strong>LONG + SHORT</strong> strategy discovery, isolated-margin paper trading, safety-capped live Bybit v5 execution, Neural JEPA regime detection, and offline Apple Silicon MLX training.
+      An end-to-end, open-source quantitative research and execution stack — uniting bidirectional <strong>LONG + SHORT</strong> strategy discovery, isolated-margin paper trading, fail-closed live Bybit v5 execution, and offline Apple Silicon MLX training.
     </p>
     <div class="cta-row">
-      <a class="btn primary" href="https://github.com/ProperProperProper/bybit-btc-strategy-lab" target="_blank" rel="noopener">View Hub on GitHub ↗</a>
+      <a class="btn primary" href="#repos">Explore the 3 Repositories</a>
+      <a class="btn thesis" href="thesis_paper.pdf" target="_blank" rel="noopener">📄 Read Technical Thesis (PDF)</a>
       <a class="btn sponsor" href="https://github.com/sponsors/ProperProperProper" target="_blank" rel="noopener">♥ Sponsor on GitHub</a>
     </div>
-  </header>
+  </section>
 
-  <section class="grid">
+  <section class="stats">
+    <div class="stat">
+      <div class="stat-val" style="color:var(--blue)">5d + 221</div>
+      <div class="stat-lbl">Rolling 30m Eval + Warmup</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" style="color:var(--green)">LONG + SHORT</div>
+      <div class="stat-lbl">Mandatory Combined Portfolio</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" style="color:var(--amber)">10 Candles</div>
+      <div class="stat-lbl">Improvement-Only Hot-Load</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" style="color:var(--purple)">100% Local</div>
+      <div class="stat-lbl">Apple Silicon · Zero Cloud</div>
+    </div>
+  </section>
+
+  <div class="sec-head" id="architecture">
+    <div>
+      <h2>End-to-End Pipeline</h2>
+      <p>Decoupled research compute, real-time paper validation, fail-closed live execution, and offline MLX training.</p>
+    </div>
+  </div>
+  <section class="pipeline">
+    <div class="node">
+      <div class="node-top"><span class="badge bt">BT</span><span class="port">:8788</span></div>
+      <h3>1. Strategy Finder</h3>
+      <p>Evaluates 21 entry families &times; exit stacks on rolling 30m Bybit candles, promoting combined <code>COMBINED_LS</code> portfolios.</p>
+    </div>
+    <div class="node">
+      <div class="node-top"><span class="badge pt">PT</span><span class="port">:8787</span></div>
+      <h3>2. Paper Trader</h3>
+      <p>Real-time isolated-margin execution using the exact Rust signal math, with live candlestick + indicator chart and ROE tracking.</p>
+    </div>
+    <div class="node">
+      <div class="node-top"><span class="badge lt">LT</span><span class="port">:8789</span></div>
+      <h3>3. Live Bybit Trader</h3>
+      <p>Mirrors signals onto Bybit v5 Mainnet via Market orders with <code>--arm-live</code>, notional/loss caps, 2m equity chart, and JSONL audit log.</p>
+    </div>
+    <div class="node">
+      <div class="node-top"><span class="badge mlx">MLX</span><span class="port">:8765</span></div>
+      <h3>4. Offline MLX Lab</h3>
+      <p>Trains Neural JEPA encoders (1m–35m) and local Qwen LoRA adapters on offline artifacts with strict chronological splits.</p>
+    </div>
+  </section>
+
+  <div class="sec-head" id="repos">
+    <div>
+      <h2>Ecosystem Repositories</h2>
+      <p>Three focused open-source repositories designed to run together seamlessly on localhost.</p>
+    </div>
+  </div>
+  <section class="grid-3">
     <article class="card">
       <div>
-        <span class="tag bt">BT · :8788 · Rust + NeuralJEPA</span>
-        <h2>Backtester / Strategy Finder</h2>
-        <p>Rolling 5-day (+ warmup) 30m bidirectional backtester. Generates, refines, and promotes combined LONG + SHORT strategies with isolated-margin liquidation, funding accounting, and local PyTorch MPS/CPU NeuralJEPA training.</p>
+        <span class="badge bt">BT · :8788</span>
+        <h3>bybit-btc-backtester</h3>
+        <p>Standalone Rust bidirectional backtester and local PyTorch MPS/CPU 4-layer Causal Transformer NeuralJEPA trainer.</p>
+        <div class="chips">
+          <span class="chip">Rust</span>
+          <span class="chip">COMBINED_LS</span>
+          <span class="chip">NeuralJEPA</span>
+          <span class="chip">CVaR95%</span>
+        </div>
       </div>
-      <a class="link" href="https://github.com/ProperProperProper/bybit-btc-backtester" target="_blank" rel="noopener">ProperProperProper/bybit-btc-backtester ↗</a>
+      <a class="repo-link" href="https://github.com/ProperProperProper/bybit-btc-backtester" target="_blank" rel="noopener">
+        <span>ProperProperProper/bybit-btc-backtester</span><span>↗</span>
+      </a>
     </article>
 
     <article class="card">
       <div>
-        <span class="tag pt">PT :8787 · LT :8789 · Rust</span>
-        <h2>Paper Trader &amp; Live Trader</h2>
-        <p>Two Rust binaries: <code>paper_bot</code> for real-time isolated-margin paper execution with interactive charts, and <code>live_bot</code> for Bybit v5 Mainnet Market orders with <code>--arm-live</code>, notional/daily-loss caps, Emergency Flatten, 2m equity chart, and persistent JSONL audit logs.</p>
+        <span class="badge pt">PT :8787</span> <span class="badge lt">LT :8789</span>
+        <h3>bybit-btc-paper-trader</h3>
+        <p>Houses both <code>paper_bot</code> (real-time paper trader) and <code>live_bot</code> (armed Bybit v5 Mainnet trader) with interactive charts and audit logging.</p>
+        <div class="chips">
+          <span class="chip">paper_bot</span>
+          <span class="chip">live_bot</span>
+          <span class="chip">Bybit v5</span>
+          <span class="chip">JSONL Audit</span>
+        </div>
       </div>
-      <a class="link" href="https://github.com/ProperProperProper/bybit-btc-paper-trader" target="_blank" rel="noopener">ProperProperProper/bybit-btc-paper-trader ↗</a>
+      <a class="repo-link" href="https://github.com/ProperProperProper/bybit-btc-paper-trader" target="_blank" rel="noopener">
+        <span>ProperProperProper/bybit-btc-paper-trader</span><span>↗</span>
+      </a>
     </article>
 
     <article class="card">
       <div>
-        <span class="tag mlx">MLX · :8765 · Apple Silicon</span>
-        <h2>Offline MLX Training</h2>
-        <p>Offline Apple-Silicon MLX pipeline for Neural JEPA encoders (1m–35m) and local Qwen LoRA fine-tuning on risk-targeted datasets (<code>profit - λ·max_drawdown</code>) with strict chronological splits and a localhost status dashboard.</p>
+        <span class="badge mlx">MLX · :8765</span>
+        <h3>trading-mlx</h3>
+        <p>Offline Apple Silicon MLX training pipeline for Neural JEPA encoders and risk-targeted Qwen LoRA fine-tuning with zero exchange connectivity.</p>
+        <div class="chips">
+          <span class="chip">Apple MLX</span>
+          <span class="chip">Qwen LoRA</span>
+          <span class="chip">JEPA</span>
+          <span class="chip">Offline</span>
+        </div>
       </div>
-      <a class="link" href="https://github.com/ProperProperProper/trading-mlx" target="_blank" rel="noopener">ProperProperProper/trading-mlx ↗</a>
+      <a class="repo-link" href="https://github.com/ProperProperProper/trading-mlx" target="_blank" rel="noopener">
+        <span>ProperProperProper/trading-mlx</span><span>↗</span>
+      </a>
     </article>
   </section>
 
-  <section class="section">
-    <h2>Core Engineering Principles</h2>
-    <ul>
-      <li><strong>Combined LONG + SHORT Only</strong>: Both long and short legs are evaluated and promoted together (<code>COMBINED_LS</code>); single-leg winners are never promoted.</li>
-      <li><strong>Improvement-Only Hot-Loading</strong>: Paper and Live traders check for new backtester winners once every 10 candle opens after signal evaluation, swapping only when flat and strictly improved.</li>
-      <li><strong>Fail-Closed Live Execution</strong>: Disarmed dry-run by default, explicit <code>--arm-live</code> flag, <code>reduceOnly: true</code> exits, notional &amp; daily-loss circuit breakers, and persistent <code>live_audit.jsonl</code> logging.</li>
-      <li><strong>100% Local-First</strong>: Zero cloud dependencies — runs locally on Apple Silicon with cross-linked localhost dashboards.</li>
+  <div class="sec-head" id="thesis">
+    <div>
+      <h2>Research Thesis &amp; Technical Paper</h2>
+      <p>Formal mathematical specification, causality proofs, and system architecture (December 2026).</p>
+    </div>
+  </div>
+  <section class="thesis-card">
+    <div>
+      <span class="pill blue">Peer-Review Technical Specification · PDF</span>
+      <h3>Autonomous Causal Quantitative Trading for BTCUSDT Perpetual Futures</h3>
+      <p>
+        Documents the exact mathematical parity between offline backtesting and online execution, pure-Rust Depth-2 Path Signatures &amp; signed Lévy Area, Distributional JEPA regime classification, Log-Wealth + CVaR<sub>95%</sub> scoring, and local Apple Silicon M4 Temporal-Transformer NeuralJEPA training.
+      </p>
+      <div class="cta-row" style="justify-content:flex-start">
+        <a class="btn thesis" href="thesis_paper.pdf" target="_blank" rel="noopener">📄 Open Full Thesis PDF ↗</a>
+        <a class="btn" href="https://github.com/ProperProperProper/bybit-btc-strategy-lab" target="_blank" rel="noopener">View Hub Repo ↗</a>
+      </div>
+    </div>
+    <ul class="thesis-list">
+      <li><strong>Strict Zero-Lookahead Causality</strong> — closed bar <em>t</em> signals fill on bar <em>t+1</em>.</li>
+      <li><strong>Pure-Rust Path-Signature JEPA</strong> — online Welford standardization &amp; ridge regression.</li>
+      <li><strong>No-BBO Deterministic Execution</strong> — replay-free closed-form signal parity.</li>
+      <li><strong>Isolated-Margin Accounting</strong> — funding, taker fees, and liquidation modeling.</li>
     </ul>
   </section>
 
+  <div class="sec-head" id="safety">
+    <div>
+      <h2>Fail-Closed Live Execution Guardrails</h2>
+      <p>Engineered to protect real capital when running <code>live_bot</code> on Bybit Mainnet.</p>
+    </div>
+  </div>
+  <section class="grid-2">
+    <div class="safety-item">
+      <h3>Disarmed by Default + Explicit <code>--arm-live</code></h3>
+      <p>Starts in dry-run mode unless explicitly armed. Emergency Flatten (<code>POST /api/flatten</code>) disarms, stops the runner, and closes open positions with <code>reduceOnly: true</code>.</p>
+    </div>
+    <div class="safety-item">
+      <h3>Notional &amp; Daily-Loss Circuit Breakers</h3>
+      <p>Caps order size with <code>--max-notional-usd</code> and monitors paginated UTC-day Bybit closed PnL against <code>--max-daily-loss-usd</code>, auto-disarming on breach or API error.</p>
+    </div>
+    <div class="safety-item">
+      <h3>Account-Native Leverage &amp; One-Way Mode</h3>
+      <p>Reads your Bybit account's configured leverage directly from <code>/v5/position/list</code> (never mutating it) and fails closed if Hedge-mode positions are detected.</p>
+    </div>
+    <div class="safety-item">
+      <h3>Persistent Structured Audit Trail</h3>
+      <p>Logs every <code>STARTUP</code>, <code>TICK</code>, <code>ORDER</code>, 2-minute <code>EQUITY</code> sample, <code>CONTROL</code>, and <code>CIRCUIT_BREAKER</code> event to <code>live_audit.jsonl</code>.</p>
+    </div>
+  </section>
+
   <footer>
-    Educational &amp; software engineering research only — not financial advice. Built by <a href="https://github.com/ProperProperProper" style="color:var(--text)">@ProperProperProper</a>.
+    <div>Educational &amp; quantitative engineering research only — not financial advice.</div>
+    <div class="footer-links">
+      <a href="https://github.com/ProperProperProper" target="_blank" rel="noopener">@ProperProperProper</a>
+      <a href="thesis_paper.pdf" target="_blank" rel="noopener">Thesis PDF</a>
+      <a href="llms.txt" target="_blank" rel="noopener">llms.txt</a>
+      <a href="sitemap.xml" target="_blank" rel="noopener">sitemap.xml</a>
+      <a href="https://github.com/sponsors/ProperProperProper" target="_blank" rel="noopener">Sponsor</a>
+    </div>
   </footer>
-</div>
+</main>
 </body>
 </html>
