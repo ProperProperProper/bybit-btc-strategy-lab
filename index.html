@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bybit BTC Strategy Lab — Rust + Apple Silicon MLX Trading Ecosystem</title>
+<meta name="description" content="Open-source Rust and Apple Silicon MLX algorithmic trading lab for Bybit BTCUSDT Perpetuals: bidirectional LONG + SHORT backtester, isolated-margin paper trader, safety-capped live trader, and Neural JEPA + Qwen LoRA training.">
+<meta property="og:title" content="Bybit BTC Strategy Lab — Rust + Apple Silicon MLX">
+<meta property="og:description" content="End-to-end Rust + MLX trading ecosystem for Bybit BTCUSDT: Backtester / Strategy Finder, Paper Trader, Live Bybit v5 Trader, and offline MLX training.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://properproperproper.github.io/bybit-btc-strategy-lab/">
+<link rel="canonical" href="https://properproperproper.github.io/bybit-btc-strategy-lab/">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322c55e'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='28' fill='%230a0e17'%3ELAB%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0a0e17;
+    --card: #121926;
+    --elev: #172030;
+    --border: #243146;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --blue: #3b82f6;
+    --amber: #f59e0b;
+    --green: #22c55e;
+    --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 40px 20px 64px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  .hero {
+    padding: 36px 28px;
+    background: linear-gradient(145deg, #121926, #0f172a);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    margin-bottom: 28px;
+  }
+  .eyebrow {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--green);
+    margin-bottom: 10px;
+  }
+  h1 { margin: 0 0 12px; font-size: 34px; line-height: 1.15; letter-spacing: -0.02em; }
+  .lead { margin: 0 0 22px; color: var(--muted); font-size: 16px; max-width: 760px; }
+  .cta-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid var(--border);
+    background: var(--elev);
+    color: var(--text);
+  }
+  .btn.primary { background: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.5); color: var(--green); }
+  .btn.sponsor { background: rgba(236, 72, 153, 0.14); border-color: rgba(236, 72, 153, 0.45); color: #f472b6; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 28px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .tag.bt { background: rgba(59, 130, 246, 0.16); color: var(--blue); }
+  .tag.pt { background: rgba(245, 158, 11, 0.16); color: var(--amber); }
+  .tag.mlx { background: rgba(167, 139, 250, 0.16); color: var(--purple); }
+  .card h2 { margin: 0 0 8px; font-size: 18px; }
+  .card p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+  .card a.link { color: var(--text); font-weight: 600; font-size: 13px; text-decoration: none; }
+  .card a.link:hover { text-decoration: underline; }
+  .section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 24px;
+    margin-bottom: 20px;
+  }
+  .section h2 { margin: 0 0 12px; font-size: 16px; text-transform: uppercase; letter-spacing: 0.06em; }
+  ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; }
+  li { margin-bottom: 8px; }
+  li strong { color: var(--text); }
+  footer { margin-top: 28px; font-size: 12px; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <span class="eyebrow">Open-Source · Rust + Apple Silicon MLX</span>
+    <h1>Bybit BTC Strategy Lab</h1>
+    <p class="lead">
+      A local-first algorithmic trading &amp; research ecosystem for <strong>Bybit BTCUSDT Linear Perpetuals</strong> — uniting bidirectional <strong>LONG + SHORT</strong> strategy discovery, isolated-margin paper trading, safety-capped live Bybit v5 execution, Neural JEPA regime detection, and offline Apple Silicon MLX training.
+    </p>
+    <div class="cta-row">
+      <a class="btn primary" href="https://github.com/ProperProperProper/bybit-btc-strategy-lab" target="_blank" rel="noopener">View Hub on GitHub ↗</a>
+      <a class="btn sponsor" href="https://github.com/sponsors/ProperProperProper" target="_blank" rel="noopener">♥ Sponsor on GitHub</a>
+    </div>
+  </header>
+
+  <section class="grid">
+    <article class="card">
+      <div>
+        <span class="tag bt">BT · :8788 · Rust + NeuralJEPA</span>
+        <h2>Backtester / Strategy Finder</h2>
+        <p>Rolling 5-day (+ warmup) 30m bidirectional backtester. Generates, refines, and promotes combined LONG + SHORT strategies with isolated-margin liquidation, funding accounting, and local PyTorch MPS/CPU NeuralJEPA training.</p>
+      </div>
+      <a class="link" href="https://github.com/ProperProperProper/bybit-btc-backtester" target="_blank" rel="noopener">ProperProperProper/bybit-btc-backtester ↗</a>
+    </article>
+
+    <article class="card">
+      <div>
+        <span class="tag pt">PT :8787 · LT :8789 · Rust</span>
+        <h2>Paper Trader &amp; Live Trader</h2>
+        <p>Two Rust binaries: <code>paper_bot</code> for real-time isolated-margin paper execution with interactive charts, and <code>live_bot</code> for Bybit v5 Mainnet Market orders with <code>--arm-live</code>, notional/daily-loss caps, Emergency Flatten, 2m equity chart, and persistent JSONL audit logs.</p>
+      </div>
+      <a class="link" href="https://github.com/ProperProperProper/bybit-btc-paper-trader" target="_blank" rel="noopener">ProperProperProper/bybit-btc-paper-trader ↗</a>
+    </article>
+
+    <article class="card">
+      <div>
+        <span class="tag mlx">MLX · :8765 · Apple Silicon</span>
+        <h2>Offline MLX Training</h2>
+        <p>Offline Apple-Silicon MLX pipeline for Neural JEPA encoders (1m–35m) and local Qwen LoRA fine-tuning on risk-targeted datasets (<code>profit - λ·max_drawdown</code>) with strict chronological splits and a localhost status dashboard.</p>
+      </div>
+      <a class="link" href="https://github.com/ProperProperProper/trading-mlx" target="_blank" rel="noopener">ProperProperProper/trading-mlx ↗</a>
+    </article>
+  </section>
+
+  <section class="section">
+    <h2>Core Engineering Principles</h2>
+    <ul>
+      <li><strong>Combined LONG + SHORT Only</strong>: Both long and short legs are evaluated and promoted together (<code>COMBINED_LS</code>); single-leg winners are never promoted.</li>
+      <li><strong>Improvement-Only Hot-Loading</strong>: Paper and Live traders check for new backtester winners once every 10 candle opens after signal evaluation, swapping only when flat and strictly improved.</li>
+      <li><strong>Fail-Closed Live Execution</strong>: Disarmed dry-run by default, explicit <code>--arm-live</code> flag, <code>reduceOnly: true</code> exits, notional &amp; daily-loss circuit breakers, and persistent <code>live_audit.jsonl</code> logging.</li>
+      <li><strong>100% Local-First</strong>: Zero cloud dependencies — runs locally on Apple Silicon with cross-linked localhost dashboards.</li>
+    </ul>
+  </section>
+
+  <footer>
+    Educational &amp; software engineering research only — not financial advice. Built by <a href="https://github.com/ProperProperProper" style="color:var(--text)">@ProperProperProper</a>.
+  </footer>
+</div>
+</body>
+</html>
